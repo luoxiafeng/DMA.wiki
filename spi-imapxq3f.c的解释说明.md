@@ -11,3 +11,32 @@
       unsigned int slave_id;                    //从设备的id                                        
   };  
 
+2.外围设备通道
+ struct dma_chan {                                                               
+      struct dma_device *device;                                                  
+      dma_cookie_t cookie;                                                        
+      dma_cookie_t completed_cookie;                                                                                                                            
+      /* sysfs */                                                                 
+      int chan_id;   //DMA的外围设备ID号                                                             
+      struct dma_chan_dev *dev;                                                   
+                                                                                  
+      struct list_head device_node;                                               
+      struct dma_chan_percpu __percpu *local;                                     
+      int client_count;                                                           
+      int table_count;                                                            
+      void *private;                                                              
+  }; 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
