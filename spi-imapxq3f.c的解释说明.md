@@ -49,11 +49,11 @@ typedef void (*dma_async_tx_callback)(void *dma_async_param);
   struct dma_async_tx_descriptor {                                                    
       dma_cookie_t cookie;                                                            
       enum dma_ctrl_flags flags; /* not a 'long' to pack with cookie */               
-      dma_addr_t phys;                                                                
-      struct dma_chan *chan;                                                          
+      dma_addr_t phys;       //dma的物理地址                                                         
+      struct dma_chan *chan;       //dma外围设备通道                                                   
       dma_cookie_t (*tx_submit)(struct dma_async_tx_descriptor *tx);                  
-      dma_async_tx_callback callback;                                                 
-      void *callback_param;                                                           
+      dma_async_tx_callback callback;      //回调函数                                           
+      void *callback_param;   //回调函数参数                                                        
   #ifdef CONFIG_ASYNC_TX_ENABLE_CHANNEL_SWITCH                                        
       struct dma_async_tx_descriptor *next;                                           
       struct dma_async_tx_descriptor *parent;                                         
