@@ -27,8 +27,39 @@
       void *private;                                                              
   }; 
 
-
-
+3.设备描述符
+typedef void (*dma_async_tx_callback)(void *dma_async_param);                       
+  /**                                                                                 
+   * struct dma_async_tx_descriptor - async transaction descriptor                    
+   * ---dma generic offload fields---                                                 
+   * @cookie: tracking cookie for this transaction, set to -EBUSY if                  
+   *  this tx is sitting on a dependency list                                         
+   * @flags: flags to augment operation preparation, control completion, and          
+   *  communicate status                                                              
+   * @phys: physical address of the descriptor                                        
+   * @chan: target channel for this operation                                         
+   * @tx_submit: set the prepared descriptor(s) to be executed by the engine          
+   * @callback: routine to call after this operation is complete                      
+   * @callback_param: general parameter to pass to the callback routine               
+   * ---async_tx api specific fields---                                               
+   * @next: at completion submit this descriptor                                      
+   * @parent: pointer to the next level up in the dependency chain                    
+   * @lock: protect the parent and next pointers                                      
+   */                                                                                 
+  struct dma_async_tx_descriptor {                                                    
+      dma_cookie_t cookie;                                                            
+      enum dma_ctrl_flags flags; /* not a 'long' to pack with cookie */               
+      dma_addr_t phys;                                                                
+      struct dma_chan *chan;                                                          
+      dma_cookie_t (*tx_submit)(struct dma_async_tx_descriptor *tx);                  
+      dma_async_tx_callback callback;                                                 
+      void *callback_param;                                                           
+  #ifdef CONFIG_ASYNC_TX_ENABLE_CHANNEL_SWITCH                                        
+      struct dma_async_tx_descriptor *next;                                           
+      struct dma_async_tx_descriptor *parent;                                         
+      spinlock_t lock;                                                                
+  #endif                                                                              
+  }; 
 
 
 
