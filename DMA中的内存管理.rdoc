@@ -1,14 +1,14 @@
-1. 为DMA的请求数据长度计算page的数量
+= = = 1. 为DMA的请求数据长度计算page的数量
 很显然，不满一个page的要按照一个page计算。这就需要我们记住驱动编程的一个技巧。按page对齐。
-int  pages = (length + page_size -1 )//page_size;
+int  pages = (length + page_size -1 )/page_size;
 int  pages = DIV_ROUND_UP(length,page_size); //这个是内核中的一个宏定义。你可以自己算。但是不标准。
 
-2. 分配内存
+= = = 2. 分配内存
 struct  sg_table  sgt_rx;
 sg_alloc_table(&sgt_rx, pages, GFP_ATOMIC);
 这个函数虽然看不懂，但是很显然就是分配pages个页。
 
-3. 这次我要下狠心研究一下sg_alloc_table这个函数的代码。因为google搜索不到。
+= = = 3. 这次我要下狠心研究一下sg_alloc_table这个函数的代码。因为google搜索不到。
 我们看spi-imapxq3f.c中的调用：
 sg_alloc_table(&pl022->sgt_rx, pages, GFP_ATOMIC);  //第一个参数是sg_table结构体指针。第二个参数是page的数目；
 int sg_alloc_table(struct sg_table *table, unsigned int nents, gfp_t gfp_mask)     
@@ -24,7 +24,7 @@ int sg_alloc_table(struct sg_table *table, unsigned int nents, gfp_t gfp_mask)
  }                                                                            
   EXPORT_SYMBOL(sg_alloc_table);
 
-4. __sg_alloc_table函数源码
+= = = 4. __sg_alloc_table函数源码
 
 int __sg_alloc_table(struct sg_table *table, unsigned int nents,                
                unsigned int max_ents, gfp_t gfp_mask,                             
@@ -89,7 +89,7 @@ int __sg_alloc_table(struct sg_table *table, unsigned int nents,
   }                                                                               
   EXPORT_SYMBOL(__sg_alloc_table);                  
 
-5. 函数指针alloc_fc的定义
+= = = 5. 函数指针alloc_fc的定义
 static struct scatterlist *sg_kmalloc(unsigned int nents, gfp_t gfp_mask)           
   {        
       //如果请求的page数目刚好是最大值（4k个），则直接分配一个物理页面    
@@ -113,7 +113,7 @@ static struct scatterlist *sg_kmalloc(unsigned int nents, gfp_t gfp_mask)
 注意，这里分配的是scatterlist结构体大小的内存！！！而是是n个。也就是说：：：：：：：
 > ## **有多少个page（nents），就对应多少个scatterlist结构体。**
 
-6. sg_init_table函数的定义
+= = = 6. sg_init_table函数的定义
   void sg_init_table(struct scatterlist *sgl, unsigned int nents)                     
   {                                                                                   
       memset(sgl, 0, sizeof(*sgl) * nents);                                           
@@ -129,9 +129,9 @@ static struct scatterlist *sg_kmalloc(unsigned int nents, gfp_t gfp_mask)
   EXPORT_SYMBOL(sg_init_table);
  这个函数没啥特殊的。就是对数组中所有的scatterlist结构体成员sg_magic进行赋值。
 
-7. 看好了，我们现在是要申请pages*4k大小的内存，从上面的代码我们可以看出，我们现在只是分配了pages个scatterlist结构体的内存。我们目前只只分配了一个结构体数组。
+= = = 7. 看好了，我们现在是要申请pages*4k大小的内存，从上面的代码我们可以看出，我们现在只是分配了pages个scatterlist结构体的内存。我们目前只只分配了一个结构体数组。
 
-8. 对dma的scatterlist数组进行设置 
+= = = 8. 对dma的scatterlist数组进行设置 
 我们不妨先来看看是怎么调用的：  
 setup_dma_scatter(pl022, pl022->rx,pl022->cur_transfer->len, &pl022->sgt_rx);其中
 参数1：不解释
@@ -198,7 +198,7 @@ static void setup_dma_scatter(struct pl022 *pl022,
       BUG_ON(bytesleft);                                                          
   }                          
 
-9. 给scatterlist设置对应的page物理页面
+= = = 9. 给scatterlist设置对应的page物理页面
   static inline void sg_set_page(struct scatterlist *sg, struct page *page,       
                      unsigned int len, unsigned int offset)                       
   {                                                                               
