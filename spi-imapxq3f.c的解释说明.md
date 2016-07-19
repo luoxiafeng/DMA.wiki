@@ -63,6 +63,11 @@ typedef void (*dma_async_tx_callback)(void *dma_async_param);
 
 4.设置dma的burst length，当spi发起一次burst请求的时候，dma burst的次数，每次burst的数据量为dma的宽度。
 
+5.计算当前dma搬运数据的长度占据多少个page，为了申请buffer。这里的buffer是按照page（4k）对齐的。
+
+
+
+
 
 
 
