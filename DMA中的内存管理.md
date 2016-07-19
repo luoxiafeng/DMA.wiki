@@ -112,7 +112,7 @@ static struct scatterlist *sg_kmalloc(unsigned int nents, gfp_t gfp_mask)
           return kmalloc(nents * sizeof(struct scatterlist), gfp_mask);               
   } 
 注意，这里分配的是scatterlist结构体大小的内存！！！而是是n个。也就是说：：：：：：：
-> 有多少个page（nents），就对应多少个scatterlist结构体。
+> ## **有多少个page（nents），就对应多少个scatterlist结构体。**
 
 
 
