@@ -147,13 +147,16 @@ static void setup_dma_scatter(struct pl022 *pl022,
                     struct sg_table *sgtab)                                       
   {                                                                               
       struct scatterlist *sg; //这是一个一维数组                                                   
-      int bytesleft = length;                                                     
-      void *bufp = buffer;                                                        
+      int bytesleft = length; //这就是一个消耗模式。bytesleft表示剩余。                                                   
+      void *bufp = buffer;    //第二个参数表示，要将从flash拿到的数据填充到这个buffer中。                                                     
       int mapbytes;                                                               
       int i;                                                                      
-                                                                               
+      //表示rx不为空。                                                                       
       if (buffer) {       
-          //这就是一个遍历，我们已经说过scatterlist就是一个数组！遍历数组没啥大不了的。                                                       
+          //这就是一个遍历，我们已经说过scatterlist就是一个数组！遍历数组没啥大不了的。
+          //同时，我们也说了，一个scatterlist对应一个page。scatterlist组成一个数组。
+          //DMA传输的数据总长度占用几个page，就有多少个scatterlist结构体。  
+          //有可能最后一个scatterlist（总数据长度我们按照page对齐，但是最后一个有很大可能不满足一个page）                                                     
           for_each_sg(sgtab->sgl, sg, sgtab->nents, i) {                        
               /*                                                                  
                * If there are less bytes left than what fits                      
@@ -164,7 +167,8 @@ static void setup_dma_scatter(struct pl022 *pl022,
               if (bytesleft < (PAGE_SIZE - offset_in_page(bufp)))                 
                   mapbytes = bytesleft;                                           
               else                                                                
-                  mapbytes = PAGE_SIZE - offset_in_page(bufp);                    
+                  mapbytes = PAGE_SIZE - offset_in_page(bufp);   
+              //可以推断，mapbytes大多数情况下应该等于一个page大小（4k）                 
               sg_set_page(sg, virt_to_page(bufp),                                 
                       mapbytes, offset_in_page(bufp));                            
               bufp += mapbytes;                                                   
@@ -179,7 +183,10 @@ static void setup_dma_scatter(struct pl022 *pl022,
               if (bytesleft < PAGE_SIZE)                                          
                   mapbytes = bytesleft;                                           
               else                                                                
-                  mapbytes = PAGE_SIZE;                                           
+                  mapbytes = PAGE_SIZE;   
+              //第一个参数是scatterlist
+              //第二个参数是dma的buffer（在dma通道申请之前，会准备rx和tx的buffer），将虚拟地址转化为物理page号
+              //第三个参数是：映射长度                                        
               sg_set_page(sg, virt_to_page(pl022->dummypage),                     
                       mapbytes, 0);                                               
               bytesleft -= mapbytes;                                              
@@ -192,8 +199,14 @@ static void setup_dma_scatter(struct pl022 *pl022,
       BUG_ON(bytesleft);                                                          
   }                          
 
-
-
+9. 给scatterlist设置对应的page物理页面
+  static inline void sg_set_page(struct scatterlist *sg, struct page *page,       
+                     unsigned int len, unsigned int offset)                       
+  {                                                                               
+      sg_assign_page(sg, page);                                                   
+      sg->offset = offset;                                                        
+      sg->length = len;                                                           
+  }
 
 
 
