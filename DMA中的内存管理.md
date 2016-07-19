@@ -1,9 +1,9 @@
-1.为DMA的请求数据长度计算page的数量
+1. 为DMA的请求数据长度计算page的数量
 很显然，不满一个page的要按照一个page计算。这就需要我们记住驱动编程的一个技巧。按page对齐。
 int  pages = (length + page_size -1 )/page_size;
 int  pages = DIV_ROUND_UP(length,page_size); //这个是内核中的一个宏定义。你可以自己算。但是不标准。
 
-2.分配内存
+2. 分配内存
 struct  sg_table  sgt_rx;
 sg_alloc_table(&sgt_rx, pages, GFP_ATOMIC);
 这个函数虽然看不懂，但是很显然就是分配pages个页。
