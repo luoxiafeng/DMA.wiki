@@ -46,7 +46,9 @@ int __sg_alloc_table(struct sg_table *table, unsigned int nents,
       do {                                                                        
           unsigned int sg_size, alloc_size = left;                                
           //很显然，为了系统性能的考虑，每次调用kmalloc分配内存的大小是有上限的。
-          //（1）假设每次分配内存的上限是100个page；现在需要120个。则第一次分配100个                                                            
+          //（1）假设每次分配内存的上限是100个page；现在需要120个。则第一次分配100个  
+          //（2）第二次循环的时候，再分配剩下的20个。
+          //（3）就这么简单。                                                        
           if (alloc_size > max_ents) {                                            
               alloc_size = max_ents;                                              
               sg_size = alloc_size - 1;                                           
@@ -88,8 +90,29 @@ int __sg_alloc_table(struct sg_table *table, unsigned int nents,
   }                                                                               
   EXPORT_SYMBOL(__sg_alloc_table);                  
 
-
-
+5.函数指针alloc_fc的定义
+static struct scatterlist *sg_kmalloc(unsigned int nents, gfp_t gfp_mask)           
+  {        
+      //如果请求的page数目刚好是最大值（4k个），则直接分配一个物理页面    
+      //否则调用kmalloc分配小片内存。                                                                
+      if (nents == SG_MAX_SINGLE_ALLOC) {                                             
+          /*                                                                          
+           * Kmemleak doesn't track page allocations as they are not                  
+           * commonly used (in a raw form) for kernel data structures.                
+           * As we chain together a list of pages and then a normal                   
+           * kmalloc (tracked by kmemleak), in order to for that last                 
+           * allocation not to become decoupled (and thus a                           
+           * false-positive) we need to inform kmemleak of all the                    
+           * intermediate allocations.                                                
+           */                                                                         
+          void *ptr = (void *) __get_free_page(gfp_mask);                             
+          kmemleak_alloc(ptr, PAGE_SIZE, 1, gfp_mask);                                
+          return ptr;                                                                 
+      } else                                                                          
+          return kmalloc(nents * sizeof(struct scatterlist), gfp_mask);               
+  } 
+注意，这里分配的是scatterlist结构体大小的内存！！！而是是n个。也就是说：：：：：：：
+> 有多少个page（nents），就对应多少个scatterlist结构体。
 
 
 
