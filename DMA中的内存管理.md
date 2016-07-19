@@ -56,7 +56,7 @@ int __sg_alloc_table(struct sg_table *table, unsigned int nents,
               sg_size = alloc_size;                                               
                                                                                   
           left -= sg_size;                                                        
-                                                                                  
+          //sg是结构体指针，指向结构体数组。                                                                       
           sg = alloc_fn(alloc_size, gfp_mask);                                    
           if (unlikely(!sg)) {   
              if (prv)                                                            
@@ -64,7 +64,7 @@ int __sg_alloc_table(struct sg_table *table, unsigned int nents,
                                                                                   
               return -ENOMEM;                                                     
           }                                                                       
-                                                                                  
+          //对结构体数组的成员进行初始化。                                                                        
           sg_init_table(sg, alloc_size);                                          
           table->nents = table->orig_nents += sg_size;                            
                                                                                   
@@ -76,7 +76,7 @@ int __sg_alloc_table(struct sg_table *table, unsigned int nents,
               sg_chain(prv, max_ents, sg);                                        
           else                                                                    
               table->sgl = sg;                                                    
-                                                                                  
+          //将动态分配的内存指针，保存在table结构体中。                                                                      
           /*                                                                      
            * If no more entries after this one, mark the end                      
            */                                                                     
@@ -114,7 +114,21 @@ static struct scatterlist *sg_kmalloc(unsigned int nents, gfp_t gfp_mask)
 注意，这里分配的是scatterlist结构体大小的内存！！！而是是n个。也就是说：：：：：：：
 > ## **有多少个page（nents），就对应多少个scatterlist结构体。**
 
-
+6.sg_init_table函数的定义
+  void sg_init_table(struct scatterlist *sgl, unsigned int nents)                     
+  {                                                                                   
+      memset(sgl, 0, sizeof(*sgl) * nents);                                           
+  #ifdef CONFIG_DEBUG_SG                                                              
+      {                                                                               
+          unsigned int i;                                                             
+          for (i = 0; i < nents; i++)                                                 
+              sgl[i].sg_magic = SG_MAGIC;                                             
+      }                                                                               
+  #endif                                                                              
+      sg_mark_end(&sgl[nents - 1]);                                                   
+  }                                                                                   
+  EXPORT_SYMBOL(sg_init_table);
+ 这个函数没啥特殊的。就是对数组中所有的scatterlist结构体成员sg_magic进行赋值。
 
 
 
