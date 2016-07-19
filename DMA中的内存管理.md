@@ -11,7 +11,6 @@ sg_alloc_table(&sgt_rx, pages, GFP_ATOMIC);
 3. 这次我要下狠心研究一下sg_alloc_table这个函数的代码。因为google搜索不到。
 我们看spi-imapxq3f.c中的调用：
 sg_alloc_table(&pl022->sgt_rx, pages, GFP_ATOMIC);  //第一个参数是sg_table结构体指针。第二个参数是page的数目；
-
 int sg_alloc_table(struct sg_table *table, unsigned int nents, gfp_t gfp_mask)     
   {                                                                                   
       int ret;                                                                 
