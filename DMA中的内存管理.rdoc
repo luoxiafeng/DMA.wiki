@@ -129,7 +129,7 @@ static struct scatterlist *sg_kmalloc(unsigned int nents, gfp_t gfp_mask)
   EXPORT_SYMBOL(sg_init_table);
  这个函数没啥特殊的。就是对数组中所有的scatterlist结构体成员sg_magic进行赋值。
 
-= = = 7. 看好了，我们现在是要申请pages*4k大小的内存，从上面的代码我们可以看出，我们现在只是分配了pages个scatterlist结构体的内存。我们目前只只分配了一个结构体数组。
+= = = 7. 看好了，我们现在是要申请pages*4k大小的内存，从上面的代码我们可以看出，我们现在只是分配了pages个scatterlist结构体的内存。我们目前只只分配了一个结构体数组。相当于为每个page制定一个描述符。具体的page（4k）大小的内存我们还没有分配呢？
 
 = = = 8. 对dma的scatterlist数组进行设置 
 我们不妨先来看看是怎么调用的：  
@@ -207,7 +207,14 @@ static void setup_dma_scatter(struct pl022 *pl022,
       sg->length = len;                                                           
   }
 
-
+= 10.现在举例分析
+DMA读16*1024字节数据，需要准备一个buffer，用来存放读取的数据。
+首先我们准备4个scatterlist，也就是说数组的长度为4.每个scatterlist要对应一个page物理页面。
+因为我们buffer长度为16k，大小肯定是4个page。
+[page0]-[scatterlist0]  
+[page1]-[scatterlist1]
+[page2]-[scatterlist2]   
+[page3]-[scatterlist3]                                                  
 
 
 
