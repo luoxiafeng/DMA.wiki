@@ -12,18 +12,18 @@ sg_alloc_table(&sgt_rx, pages, GFP_ATOMIC);
 我们看spi-imapxq3f.c中的调用：
 sg_alloc_table(&pl022->sgt_rx, pages, GFP_ATOMIC);  //第一个参数是sg_table结构体指针。第二个参数是page的数目；
 
-`int sg_alloc_table(struct sg_table *table, unsigned int nents, gfp_t gfp_mask)      `
-  `{                                                                                   `
-      `int ret;                                                                    `
-      `//nents,就表示page的数目；也就是scatterlist table中scatterlist的个数；n entry`
-      `ret = __sg_alloc_table(table, nents, SG_MAX_SINGLE_ALLOC,                       `
-                     `````gfp_mask, sg_kmalloc);                                           `
-      `if (unlikely(ret))                                                              `
-          `__sg_free_table(table, **SG_MAX_SINGLE_ALLOC**, sg_kfree);                      `
+int sg_alloc_table(struct sg_table *table, unsigned int nents, gfp_t gfp_mask)     
+  {                                                                                   
+      int ret;                                                                 
+      //nents,就表示page的数目；也就是scatterlist table中scatterlist的个数；n entry
+      ret = __sg_alloc_table(table, nents, SG_MAX_SINGLE_ALLOC,                       
+                     gfp_mask, sg_kmalloc);                                           
+      if (unlikely(ret))                                                             
+          __sg_free_table(table, **SG_MAX_SINGLE_ALLOC**, sg_kfree);                      
                                                                                       
-      `return ret;                                                                    `
- `}                                                                             `
-  `EXPORT_SYMBOL(sg_alloc_table);`
+      return ret;                                                                    
+ }                                                                            
+  EXPORT_SYMBOL(sg_alloc_table);
 
 4. __sg_alloc_table函数源码
 
