@@ -130,6 +130,68 @@ static struct scatterlist *sg_kmalloc(unsigned int nents, gfp_t gfp_mask)
   EXPORT_SYMBOL(sg_init_table);
  这个函数没啥特殊的。就是对数组中所有的scatterlist结构体成员sg_magic进行赋值。
 
+7. 看好了，我们现在是要申请pages*4k大小的内存，从上面的代码我们可以看出，我们现在只是分配了pages个scatterlist结构体的内存。我们目前只只分配了一个结构体数组。
+
+8.对dma的scatterlist数组进行设置 
+我们不妨先来看看是怎么调用的：  
+setup_dma_scatter(pl022, pl022->rx,pl022->cur_transfer->len, &pl022->sgt_rx);其中
+参数1：不解释
+参数2：rx的数据buffer，需要将读出来的数据填充到这个buffer中。
+参数3：rx的长度
+参数4：sg_table结构体，里面有scatterlist一维数组的首地址
+
+函数定义：
+static void setup_dma_scatter(struct pl022 *pl022,                              
+                    void *buffer,                                                 
+                    unsigned int length,                                          
+                    struct sg_table *sgtab)                                       
+  {                                                                               
+      struct scatterlist *sg; //这是一个一维数组                                                   
+      int bytesleft = length;                                                     
+      void *bufp = buffer;                                                        
+      int mapbytes;                                                               
+      int i;                                                                      
+                                                                               
+      if (buffer) {       
+          //这就是一个遍历，我们已经说过scatterlist就是一个数组！遍历数组没啥大不了的。                                                       
+          for_each_sg(sgtab->sgl, sg, sgtab->nents, i) {                        
+              /*                                                                  
+               * If there are less bytes left than what fits                      
+               * in the current page (plus page alignment offset)                 
+               * we just feed in this, else we stuff in as much                   
+               * as we can.                                                       
+               */                                                                 
+              if (bytesleft < (PAGE_SIZE - offset_in_page(bufp)))                 
+                  mapbytes = bytesleft;                                           
+              else                                                                
+                  mapbytes = PAGE_SIZE - offset_in_page(bufp);                    
+              sg_set_page(sg, virt_to_page(bufp),                                 
+                      mapbytes, offset_in_page(bufp));                            
+              bufp += mapbytes;                                                   
+              bytesleft -= mapbytes;                                              
+              dev_dbg(&pl022->adev->dev,                                          
+                  "set RX/TX target page @ %p, %d bytes, %d left\n",              
+                  bufp, mapbytes, bytesleft);                                     
+          }                                                                       
+      } else {  
+        /* Map the dummy buffer on every page */                                
+          for_each_sg(sgtab->sgl, sg, sgtab->nents, i) {                          
+              if (bytesleft < PAGE_SIZE)                                          
+                  mapbytes = bytesleft;                                           
+              else                                                                
+                  mapbytes = PAGE_SIZE;                                           
+              sg_set_page(sg, virt_to_page(pl022->dummypage),                     
+                      mapbytes, 0);                                               
+              bytesleft -= mapbytes;                                              
+              dev_dbg(&pl022->adev->dev,                                          
+                  "set RX/TX to dummy page %d bytes, %d left\n",                  
+                  mapbytes, bytesleft);                                           
+                                                                                  
+          }                                                                       
+      }                                                                           
+      BUG_ON(bytesleft);                                                          
+  }                          
+
 
 
 
