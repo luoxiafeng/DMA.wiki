@@ -214,7 +214,10 @@ DMA读16*1024字节数据，需要准备一个buffer，用来存放读取的数�
 [page0]-[scatterlist0]  
 [page1]-[scatterlist1]
 [page2]-[scatterlist2]   
-[page3]-[scatterlist3]                                                  
+[page3]-[scatterlist3]   
+你可以看到一个很有趣的现象，kernel中每个scatterlist对应的物理page大小是4k。就好像故意把一个很长的数据长度，按照4k的大小进行切割。
+这也许就是scatterlist的意义。
+                                               
 
 
 
