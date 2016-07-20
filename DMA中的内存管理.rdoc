@@ -345,7 +345,7 @@ static struct dma_pl330_desc *pl330_get_desc(struct dma_pl330_chan *pch)
       return desc;                                                                
   }     
 
-13.提交上文中的rx/tx 描述符链表
+= 13.提交上文中的rx/tx 描述符链表
  dmaengine_submit(rxdesc);
  dmaengine_submit(txdesc);
 函数原型：
@@ -353,12 +353,36 @@ static inline dma_cookie_t dmaengine_submit(struct dma_async_tx_descriptor *desc
   {                                                                               
       return desc->tx_submit(desc);                                               
   }  
+//这个是pl330.c中的代码。
+//就是把rx和tx的描述符链表提交给工作队列。
+static dma_cookie_t pl330_tx_submit(struct dma_async_tx_descriptor *tx)         
+{                                                                              
+      struct dma_pl330_desc *desc, *last = to_desc(tx);                           
+      struct dma_pl330_chan *pch = to_pchan(tx->chan);                            
+      dma_cookie_t cookie;                                                        
+      unsigned long flags;                                                        
+                                                                                  
+      spin_lock_irqsave(&pch->lock, flags);                                       
+                                                                               
+      /* Assign cookies to all nodes */                                           
+      while (!list_empty(&last->node)) {                                          
+          desc = list_entry(last->node.next, struct dma_pl330_desc, node);        
+                                                                                  
+          dma_cookie_assign(&desc->txd);                                          
+          //遍历描述符链表，将所有的描述符一个个添加进去。                                                                      
+          list_move_tail(&desc->node, &pch->work_list);                           
+      }                                                                           
+                                                                                  
+      cookie = dma_cookie_assign(&last->txd);                                     
+      list_add_tail(&last->node, &pch->work_list);                                
+      spin_unlock_irqrestore(&pch->lock, flags);                                  
+                                                                                  
+      return cookie;                                                              
+  }           
 
-
-
-
+14.
+dma_async_issue_pending(rxchan);                                            
+dma_async_issue_pending(txchan);
                   
-
-
 
 
