@@ -380,7 +380,7 @@ static dma_cookie_t pl330_tx_submit(struct dma_async_tx_descriptor *tx)
       return cookie;                                                              
   }           
 
-14.
+14.控制外围设备通道，开启通道。
 dma_async_issue_pending(rxchan);                                            
 dma_async_issue_pending(txchan);
                   
