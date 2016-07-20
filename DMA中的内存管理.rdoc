@@ -247,7 +247,8 @@ static struct dma_async_tx_descriptor *
       first = NULL;                                                                   
       //这里是一个循环，是对scatterlist数组中的每个成员进行遍历。                                                                              
       for_each_sg(sgl, sg, sg_len, i) {                                               
-          //获取当前通道的描述符，如果当前通道的描述符还没有建立，则为空                                                                           
+          //获取一个空闲的描述符结构体指针。这个函数每调用一次，就会返回一个空闲的desc内存。
+          //从而也就说明了，循环每执行一次，处理一个数组成员（scatterlist结构体对应4k的物理page），动态获取一个描述符。                                                                         
           desc = pl330_get_desc(pch);                                                 
           if (!desc) {                                                                
               struct dma_pl330_dmac *pdmac = pch->dmac;                               
@@ -273,7 +274,7 @@ static struct dma_async_tx_descriptor *
                                                                                   
               return NULL;                                                        
           }                                                                       
-          //如果描述符已经建立，则如果first为空，则first指向描述符。                                                                       
+          //如果描述符获取成功，则指针first指向描述符                                                                       
           if (!first)                                                             
               first = desc;                                                       
           else                                                                    
@@ -303,15 +304,48 @@ static struct dma_async_tx_descriptor *
   }                                 
 
 == 11.1上文中有一个获取desc描述符的接口，需要说明一下
-
-
+注意看好了，这个接口中是每调用一次，就会返回一个描述符结构体。
+static struct dma_pl330_desc *pl330_get_desc(struct dma_pl330_chan *pch)        
+  {                                                                               
+      struct dma_pl330_dmac *pdmac = pch->dmac;                                   
+      u8 *peri_id = pch->chan.private;                                                
+      struct dma_pl330_desc *desc;                                                
+                                                                               
+      /* Pluck one desc from the pool of DMAC */                                  
+      desc = pluck_desc(pdmac);                                                   
+                                                                                  
+      /* If the DMAC pool is empty, alloc new */                                  
+      if (!desc) {                                                                
+          if (!add_desc(pdmac, GFP_ATOMIC, 1))                                    
+              return NULL;                                                        
+                                                                                  
+          /* Try again */                                                         
+          desc = pluck_desc(pdmac);                                               
+          if (!desc) {                                                            
+              dev_err(pch->dmac->pif.dev,                                         
+                  "%s:%d ALERT!\n", __func__, __LINE__);                          
+              return NULL;                                                        
+          }                                                                       
+      }                                                                           
+                                                                                  
+      /* Initialize the descriptor */                                             
+      desc->pchan = pch;                                                          
+      desc->txd.cookie = 0;                                                       
+      async_tx_ack(&desc->txd);                                                   
+                                                                                  
+      desc->req.peri = peri_id ? pch->chan.chan_id : 0;                           
+      desc->rqcfg.pcfg = &pch->dmac->pif.pcfg;                                    
+                                                                                  
+      dma_async_tx_descriptor_init(&desc->txd, &pch->chan);                       
+                                                                                  
+      return desc;                                                                
+  }     
 
 
 
 
 
                   
-
 
 
 
