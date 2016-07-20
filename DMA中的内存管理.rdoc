@@ -218,8 +218,11 @@ DMA读16*1024字节数据，需要准备一个buffer，用来存放读取的数�
 [page3]-[scatterlist3]   
 你可以看到一个很有趣的现象，kernel中每个scatterlist对应的物理page大小是4k。就好像故意把一个很长的数据长度，按照4k的大小进行切割。
 这也许就是scatterlist的意义。
-                             
-= 11.上面已经将dma的scatterlist与内存page对应了。下面就要开始进入DMA的处理流程了。
+    
+= 11. dma_map_sg
+
+                         
+= 12.上面已经将dma的scatterlist与内存page对应了。下面就要开始进入DMA的处理流程了。
 dmaengine_prep_slave_sg(rxchan,                                    
                         pl022->sgt_rx.sgl,                                        
                         rx_sglen,                                                 
@@ -304,7 +307,7 @@ static struct dma_async_tx_descriptor *
       return &desc->txd;                                                          
   }                                 
 
-== 11.1上文中有一个获取desc描述符的接口，需要说明一下
+== 12.1上文中有一个获取desc描述符的接口，需要说明一下
 注意看好了，这个接口中是每调用一次，就会返回一个描述符结构体。
 static struct dma_pl330_desc *pl330_get_desc(struct dma_pl330_chan *pch)        
   {                                                                               
@@ -342,12 +345,19 @@ static struct dma_pl330_desc *pl330_get_desc(struct dma_pl330_chan *pch)
       return desc;                                                                
   }     
 
+13.提交上文中的rx/tx 描述符链表
+ dmaengine_submit(rxdesc);
+ dmaengine_submit(txdesc);
+函数原型：
+static inline dma_cookie_t dmaengine_submit(struct dma_async_tx_descriptor *desc)
+  {                                                                               
+      return desc->tx_submit(desc);                                               
+  }  
 
 
 
 
                   
-
 
 
 
