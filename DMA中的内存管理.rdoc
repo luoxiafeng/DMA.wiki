@@ -6,7 +6,8 @@ int  pages = DIV_ROUND_UP(length,page_size); //这个是内核中的一个宏定
 = = = 2. 分配内存
 struct  sg_table  sgt_rx;
 sg_alloc_table(&sgt_rx, pages, GFP_ATOMIC);
-这个函数虽然看不懂，但是很显然就是分配pages个页。
+这个函数通过研究发现，pages数目表示有多少个4k。这个函数最终生成一个scatterlist的结构体数组，数组的个数就是变量pages的数值。
+函数底层就是调用kmalloc来给一维数组分配内存。
 
 = = = 3. 这次我要下狠心研究一下sg_alloc_table这个函数的代码。因为google搜索不到。
 我们看spi-imapxq3f.c中的调用：
