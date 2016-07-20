@@ -226,7 +226,8 @@ dmaengine_prep_slave_sg(rxchan,
                         DMA_DEV_TO_MEM,                                           
                         DMA_PREP_INTERRUPT | DMA_CTRL_ACK);
 这个函数在drivers/dma/pl330.c中定义。
-
+这个函数最终的效果：
+为每个scatterlist数组成员（一个scatterlist描述了4k大小的物理页），分配一个描述符。最终生成一个描述符链表。有多少个scatterlist，链表长度就为多少。
 static struct dma_async_tx_descriptor *                                             
   pl330_prep_slave_sg(struct dma_chan *chan, struct scatterlist *sgl,                 
           unsigned int sg_len, enum dma_transfer_direction direction,                 
